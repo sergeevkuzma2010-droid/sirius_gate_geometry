@@ -115,7 +115,13 @@
 .geometry-lab__toolbar--hyp button {
   color: var(--geo-red);
 }
-.geometry-lab__toolbar--hyp .is-active {
+.geometry-lab__tools button.is-hypothetical {
+  color: var(--geo-red);
+  border-color: #e8c1c6;
+  background: #fffafa;
+}
+.geometry-lab__toolbar--hyp .is-active,
+.geometry-lab__tools button.is-hypothetical.is-active {
   background: #ffe5e8;
   border-color: #dc8590;
   color: #a5283a;

@@ -92,6 +92,7 @@ function parse(
 }
 const MAIN = [
   ["move", "Выбор"],
+  ["free", "Точка"],
   ["line", "Прямая"],
   ["segment", "Отрезок"],
   ["circle", "Окружность"],
@@ -100,7 +101,6 @@ const MAIN = [
   ["polygon", "Многоугольник"],
 ] as const;
 const HYP = [
-  ["free", "Свободная точка"],
   ["mid", "Середина"],
   ["divide", "Деление"],
   ["perp", "Перпендикуляр"],
@@ -119,6 +119,7 @@ const HYP = [
 ] as const;
 const LABELS: Record<string, string> = {
   ...Object.fromEntries([...MAIN, ...HYP]),
+  free: "Свободная точка",
   given: "Исходная точка",
 };
 const INSTRUCTIONS: Record<string, string> = {
@@ -618,11 +619,14 @@ function ConstructionLab({
   const toolButton = ([id, label]: readonly [string, string]) => (
     <button
       type="button"
-      title={label}
+      title={id === "free" ? "Свободная точка (гипотетическая)" : label}
       key={id}
       disabled={!canAct}
       aria-pressed={tool === id}
-      className={tool === id ? "is-active" : ""}
+      className={[
+        tool === id && "is-active",
+        id === "free" && "is-hypothetical",
+      ].filter(Boolean).join(" ")}
       onClick={() => selectTool(id)}
     >
       <ToolIcon tool={id} />
@@ -640,7 +644,7 @@ function ConstructionLab({
     <section className="geometry-lab" aria-label="Динамическая геометрия">
       <div className="geometry-lab__toolbar">
         <div className="geometry-lab__toolbarhead">
-          <h4>Основные инструменты</h4>
+          <h4>Инструменты построения</h4>
           <div
             className="geometry-lab__level"
             aria-label={`Уровень ${state.difficulty} из 5`}
