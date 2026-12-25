@@ -1,0 +1,402 @@
+.geometry-lab {
+  --geo-ink: #20283c;
+  --geo-line: #dce1ec;
+  --geo-blue: #435bce;
+  --geo-red: #b83f4d;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  color: var(--geo-ink);
+  background: #f4f6fb;
+  border: 1px solid var(--geo-line);
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  box-shadow: 0 6px 24px #1720390b;
+}
+.geometry-lab * {
+  box-sizing: border-box;
+}
+.geometry-lab button {
+  font: inherit;
+  cursor: pointer;
+  background: white;
+  color: #33415f;
+  border: 1px solid var(--geo-line);
+  border-radius: 5px;
+  padding: 7px;
+  line-height: 1.3;
+  min-height: 32px;
+}
+.geometry-lab button:hover:not(:disabled) {
+  background: #edf1ff;
+}
+.geometry-lab button:focus-visible {
+  outline: 2px solid #5366c9;
+  outline-offset: 2px;
+}
+.geometry-lab button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.geometry-lab__head {
+  background: #172039;
+  color: white;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.geometry-lab__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.geometry-lab__brand strong {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+.geometry-lab__brand small {
+  display: block;
+  color: #a6b0ce;
+  font-size: 10px;
+}
+.geometry-lab__logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  color: #c5ceff;
+  background: #ffffff13;
+}
+.geometry-lab__level {
+  font-size: 11px;
+  color: #dce3f9;
+  text-align: right;
+  white-space: nowrap;
+}
+.geometry-lab__level > div {
+  display: flex;
+  gap: 3px;
+  margin-top: 5px;
+}
+.geometry-lab__level i {
+  width: 13px;
+  height: 3px;
+  background: #ffffff30;
+  border-radius: 2px;
+}
+.geometry-lab__level i.active {
+  background: #a7b5ff;
+}
+.geometry-lab__toolbar {
+  background: white;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e9f1;
+}
+.geometry-lab h4 {
+  font-size: 12px;
+  font-weight: 650;
+  margin: 0;
+  color: inherit;
+}
+.geometry-lab__toolbar h4 {
+  margin-bottom: 6px;
+  color: #53617c;
+}
+.geometry-lab__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.geometry-lab__tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 6px 7px;
+  min-height: 35px;
+}
+.geometry-lab__tools button svg {
+  flex-shrink: 0;
+}
+.geometry-lab__tools button.is-active {
+  background: #e8edff;
+  border-color: #788ce1;
+  color: #374bb7;
+}
+.geometry-lab__toolbar--hyp {
+  background: #fffafa;
+}
+.geometry-lab__toolbar--hyp button {
+  color: var(--geo-red);
+}
+.geometry-lab__toolbar--hyp .is-active {
+  background: #ffe5e8;
+  border-color: #dc8590;
+  color: #a5283a;
+}
+.geometry-lab button.geometry-lab__toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 0 6px;
+  min-height: 20px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+}
+.geometry-lab__boardhead,
+.geometry-lab__boardfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  background: white;
+  color: #586985;
+  font-size: 11px;
+}
+.geometry-lab__boardhead {
+  border-bottom: 1px solid #e5e9f1;
+}
+.geometry-lab__boardhead > span {
+  font-weight: 600;
+}
+.geometry-lab__utilities {
+  display: flex;
+  gap: 3px;
+}
+.geometry-lab__utilities button {
+  width: 29px;
+  height: 29px;
+  min-height: 29px;
+  padding: 2px;
+  font-size: 17px;
+}
+.geometry-lab__utilities button[aria-pressed="true"] {
+  background: #e7edff;
+  color: var(--geo-blue);
+}
+.geometry-lab__instruction {
+  background: #eff3fa;
+  padding: 7px 10px;
+  color: #566887;
+  font-size: 11px;
+  min-height: 32px;
+}
+.geometry-lab__instruction input {
+  width: 46px;
+  color: var(--geo-ink);
+  border: 1px solid var(--geo-line);
+  background: #fff;
+}
+.geometry-lab__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 900/530;
+  background: white;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.geometry-lab__boardfoot {
+  border-block: 1px solid #e5e9f1;
+  min-height: 35px;
+  flex-wrap: wrap;
+}
+.geometry-lab__boardfoot button {
+  font-size: 11px;
+  min-height: 28px;
+}
+.geometry-lab__panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+}
+.geometry-lab__panels > section {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--geo-line);
+  border-radius: 6px;
+  padding: 10px;
+}
+.geometry-lab__panelhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.geometry-lab__panelhead h4 span {
+  font-size: 10px;
+  color: #73829e;
+  font-weight: 500;
+  margin-left: 4px;
+}
+.geometry-lab__panelhead button {
+  font-size: 10px;
+  padding: 4px;
+  min-height: 25px;
+}
+.geometry-lab__objects {
+  max-height: 180px;
+  overflow: auto;
+  min-height: 72px;
+}
+.geometry-lab button.geometry-lab__object {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 27px;
+  border: 0;
+  border-bottom: 1px solid #edf0f5;
+  border-radius: 0;
+  text-align: left;
+  padding: 5px 2px;
+  font-size: 11px;
+  opacity: 1;
+}
+.geometry-lab__object i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.geometry-lab__object span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.geometry-lab__object small {
+  color: #8b96aa;
+  font-size: 9px;
+}
+.geometry-lab__object em {
+  margin-left: auto;
+  color: #7a849a;
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.geometry-lab__object.selected {
+  background: #e8edff;
+}
+.geometry-lab__requirements > div {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 11px;
+  padding: 5px 0;
+}
+.geometry-lab__requirements > div span {
+  color: #a1acc1;
+  font-size: 15px;
+  line-height: 1;
+}
+.geometry-lab__requirements > div span.passed {
+  color: #14856c;
+}
+.geometry-lab__panels p {
+  font-size: 10px;
+  color: #69758c;
+  margin: 8px 0;
+}
+.geometry-lab button.geometry-lab__check {
+  background: #4356bc;
+  border: 1px solid #4356bc;
+  color: white;
+  width: 100%;
+  font-weight: 600;
+  font-size: 12px;
+}
+.geometry-lab button.geometry-lab__check:hover:not(:disabled) {
+  background: #3447ac;
+}
+.geometry-lab button.geometry-lab__clear {
+  font-size: 10px;
+  color: var(--geo-red);
+  width: 100%;
+  margin-top: 7px;
+}
+.geometry-lab__status {
+  border-top: 1px solid var(--geo-line);
+  background: #fff;
+  padding: 9px 12px;
+  font-size: 11px;
+  color: #5a6986;
+}
+.geometry-lab__objects:empty {
+  min-height: 0;
+}
+@media (max-width: 550px) {
+  .geometry-lab__panels {
+    grid-template-columns: 1fr;
+  }
+  .geometry-lab__tools button {
+    font-size: 10px;
+    padding: 5px;
+  }
+  .geometry-lab__brand strong {
+    font-size: 13px;
+  }
+  .geometry-lab__head {
+    padding: 10px;
+  }
+  .geometry-lab__canvas {
+    aspect-ratio: 900/600;
+  }
+  .geometry-lab__boardhead {
+    flex-wrap: wrap;
+  }
+}
+.geometry-lab__objectrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.geometry-lab__objectrow .geometry-lab__object {
+  flex: 1;
+  min-width: 0;
+}
+.geometry-lab button.geometry-lab__eye {
+  font-size: 13px;
+  border: 0;
+  padding: 2px;
+  color: #8191b2;
+  min-height: 25px;
+  min-width: 24px;
+}
+.geometry-lab button.geometry-lab__eye[aria-pressed="true"] {
+  color: #435bce;
+}
+.geometry-lab button.geometry-lab__show {
+  color: #435bce;
+}
+/* The platform defines a global 20px SVG height for its icons. The canvas is not an icon. */
+.geometry-lab .geometry-lab__canvas {
+  width: 100%;
+  height: clamp(300px, 42vh, 490px);
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 300px;
+  flex-shrink: 0;
+}
+.participant-task__stage:has(.geometry-lab) {
+  padding: 12px;
+  gap: 12px;
+}
+.participant-task__stage:has(.geometry-lab) .participant-brief__statement p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.participant-task__stage:has(.geometry-lab) .participant-brief__answer p {
+  font-size: 11px;
+}

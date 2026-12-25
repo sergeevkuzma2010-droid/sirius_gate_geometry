@@ -4,6 +4,7 @@ import { chessCoverage } from "./chessCoverage";
 import { classicMath } from "./classicMath";
 import { diceChessInventory, diceChessPosition } from "./diceChess";
 import { foldPunch } from "./foldPunch";
+import { geometryConstruction } from "./geometryConstruction";
 import { geometryAtlas } from "./geometryAtlas";
 import { gridZendo } from "./gridZendo";
 import { hiddenWiring } from "./hiddenWiring";
@@ -22,6 +23,7 @@ export const TASK_KINDS = {
   dice_chess_board_inventory_probability: diceChessInventory,
   dice_chess_position_probability: diceChessPosition,
   geometry_atlas: geometryAtlas,
+  geometry_construction: geometryConstruction,
   hidden_wiring: hiddenWiring,
   fold_punch: foldPunch,
   grid_zendo: gridZendo,

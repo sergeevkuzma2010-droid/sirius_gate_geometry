@@ -19,6 +19,7 @@ from . import (
     fold_punch,
     geo_probability,
     geo_transform,
+    geometry_construction,
     hidden_wiring,
     machine_reach,
 )
@@ -44,6 +45,7 @@ FAMILY_MODULES = (
     geo_probability,
     dice_chess,
     classic_math,
+    geometry_construction,
 )
 FAMILIES: dict[str, TaskFamily] = {module.FAMILY.key: module.FAMILY for module in FAMILY_MODULES}
 ALIASES: dict[str, str] = {}
