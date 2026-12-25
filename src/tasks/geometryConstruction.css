@@ -41,57 +41,34 @@
   cursor: default;
   opacity: 0.5;
 }
-.geometry-lab__head {
-  background: #172039;
-  color: white;
-  padding: 13px 15px;
+.geometry-lab__toolbarhead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-.geometry-lab__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.geometry-lab__brand strong {
-  font-size: 15px;
-  letter-spacing: -0.3px;
-}
-.geometry-lab__brand small {
-  display: block;
-  color: #a6b0ce;
-  font-size: 10px;
-}
-.geometry-lab__logo {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 6px;
-  color: #c5ceff;
-  background: #ffffff13;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 6px;
 }
 .geometry-lab__level {
   font-size: 11px;
-  color: #dce3f9;
-  text-align: right;
+  color: #65738b;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
 }
 .geometry-lab__level > div {
   display: flex;
   gap: 3px;
-  margin-top: 5px;
 }
 .geometry-lab__level i {
   width: 13px;
   height: 3px;
-  background: #ffffff30;
+  background: #e2e8f0;
   border-radius: 2px;
 }
 .geometry-lab__level i.active {
-  background: #a7b5ff;
+  background: #5366c9;
 }
 .geometry-lab__toolbar {
   background: white;
@@ -107,6 +84,9 @@
 .geometry-lab__toolbar h4 {
   margin-bottom: 6px;
   color: #53617c;
+}
+.geometry-lab__toolbarhead h4 {
+  margin-bottom: 0;
 }
 .geometry-lab__tools {
   display: flex;
@@ -344,12 +324,6 @@
     font-size: 10px;
     padding: 5px;
   }
-  .geometry-lab__brand strong {
-    font-size: 13px;
-  }
-  .geometry-lab__head {
-    padding: 10px;
-  }
   .geometry-lab__canvas {
     aspect-ratio: 900/600;
   }
@@ -392,6 +366,11 @@
 .participant-task__stage:has(.geometry-lab) {
   padding: 12px;
   gap: 12px;
+}
+.participant-task__stage:has(.geometry-lab) .participant-brief {
+  row-gap: 6px;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .participant-task__stage:has(.geometry-lab) .participant-brief__statement p {
   font-size: 13px;

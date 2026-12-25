@@ -638,30 +638,21 @@ function ConstructionLab({
   const givenCount = state.nodes.filter(isGiven).length;
   return (
     <section className="geometry-lab" aria-label="Динамическая геометрия">
-      <header className="geometry-lab__head">
-        <div className="geometry-lab__brand">
-          <span className="geometry-lab__logo">
-            <ToolIcon tool="compass" />
-          </span>
-          <div>
-            <strong>Геометрия</strong>
-            <small>Динамические построения</small>
-          </div>
-        </div>
-        <div
-          className="geometry-lab__level"
-          aria-label={`Уровень ${state.difficulty} из 5`}
-        >
-          <span>Уровень {state.difficulty}/5</span>
-          <div>
-            {Array.from({ length: 5 }, (_, i) => (
-              <i key={i} className={i < state.difficulty ? "active" : ""} />
-            ))}
-          </div>
-        </div>
-      </header>
       <div className="geometry-lab__toolbar">
-        <h4>Основные инструменты</h4>
+        <div className="geometry-lab__toolbarhead">
+          <h4>Основные инструменты</h4>
+          <div
+            className="geometry-lab__level"
+            aria-label={`Уровень ${state.difficulty} из 5`}
+          >
+            <span>Уровень {state.difficulty}/5</span>
+            <div aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <i key={i} className={i < state.difficulty ? "active" : ""} />
+              ))}
+            </div>
+          </div>
+        </div>
         <div className="geometry-lab__tools">{MAIN.map(toolButton)}</div>
       </div>
       <div className="geometry-lab__toolbar geometry-lab__toolbar--hyp">
@@ -978,7 +969,7 @@ export const geometryConstruction: TaskKind<GeometryConstructionState> = {
   commands: () => ["op", "undo", "reset", "done"],
   help: () =>
     "Стройте фигуры на поле. Красные гипотетические объекты и их потомки нельзя использовать в ответе. /undo — отмена; /reset — сброс; done — окончательная проверка.",
-  statement: () => ({ heading: "Динамические геометрические построения" }),
+  statement: () => ({}),
   answerGuide: () =>
     "Выполните построение основными инструментами. Нажмите «Проверить итоговое решение».",
   commandGuide: () => null,
