@@ -122,7 +122,7 @@ const LABELS: Record<string, string> = {
   given: "Исходная точка",
 };
 const INSTRUCTIONS: Record<string, string> = {
-  move: "Перетащите исходную точку. Перетаскивание пустого поля — перемещение вида.",
+  move: "Исходная фигура закреплена. Можно перемещать свободные красные точки; перетаскивание пустого поля — перемещение вида.",
   free: "Нажмите на поле. Свободная точка будет гипотетической (красной).",
   line: "Выберите две точки.",
   segment: "Выберите концы отрезка.",
@@ -422,7 +422,7 @@ function ConstructionLab({
   function eligible(n: GeoNode) {
     const g = values.get(n.id);
     if (!g) return false;
-    if (tool === "move") return n.tool === "given" || n.tool === "free";
+    if (tool === "move") return n.tool === "free" && !isGiven(n);
     if (tool === "tangent" && pick.length === 1) return g.kind === "circle";
     if (tool === "intersection")
       return ["line", "segment", "circle"].includes(g.kind);
@@ -511,6 +511,14 @@ function ConstructionLab({
     const p = coords(e),
       n = closest(p);
     if (tool === "move") {
+      // Do not turn a drag of a fixed vertex or side into a camera pan.
+      if (!n && visibleNodes.some((node) => {
+        const geo = values.get(node.id);
+        return isGiven(node) && geo && hitDistance(p, geo) < 14 * scale;
+      })) {
+        setHint("Исходная фигура закреплена и не может быть перемещена.");
+        return;
+      }
       drag.current = {
         id: n?.id,
         start: p,
@@ -636,7 +644,7 @@ function ConstructionLab({
             <ToolIcon tool="compass" />
           </span>
           <div>
-            <strong>SiriusGate · Геометрия</strong>
+            <strong>Геометрия</strong>
             <small>Динамические построения</small>
           </div>
         </div>

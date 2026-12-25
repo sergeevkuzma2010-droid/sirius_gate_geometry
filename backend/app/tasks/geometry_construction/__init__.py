@@ -9,7 +9,7 @@ from app.task_support.answers import text
 from app.task_support.family import FamilyCard, TaskFamily, Transition
 
 from . import geometry as g
-from .generator import generate, initial_nodes, make_node, objectives, valid_config
+from .generator import generate, initial_nodes, make_node, objectives
 
 KEY = 'geometry_construction'
 VERSION = 'geometry-construction-v1'
@@ -81,12 +81,12 @@ def apply(op, private):
             raise ValueError('Выберите точку и новое положение.')
         n = by_id.get(int(parts[0]))
         xy = coordinates(parts[1:])
-        if not n or n['tool'] not in {'given', 'free'}:
-            raise ValueError('Можно перемещать только исходные и свободные точки.')
+        if n and (n['tool'] == 'given' or n.get('given_shape')):
+            raise ValueError('Исходная фигура закреплена и не может быть перемещена.')
+        if not n or n['tool'] != 'free':
+            raise ValueError('Можно перемещать только свободные гипотетические точки.')
         previous = n['xy']
         n['xy'] = xy
-        if n['tool'] == 'given' and not valid_config(current_config(private)):
-            raise ValueError('Такое положение вырождает треугольник. Выберите другое.')
         return {'type': 'move', 'id': n['id'], 'xy': previous}
     if tool == 'clearhyp':
         if parts:
@@ -218,7 +218,7 @@ def transition(action, payload, public, private):
             state['history'] = state['history'][-MAX_HISTORY:]
             state['actions'] += 1
             if op.startswith('move:'):
-                message = 'Конфигурация изменена; зависимые объекты пересчитаны.'
+                message = 'Свободная точка перемещена; зависимые объекты пересчитаны.'
             elif op == 'clearhyp':
                 message = 'Гипотетические объекты удалены.'
         return Transition(

@@ -61,14 +61,40 @@ def test_dynamic_polygon_and_invalid_actions():
     assert private['nodes'][-4]['red']
     assert all(n['red'] for n in private['nodes'][-3:] if d in n['deps'])
     before = resolve(private['nodes'])[d]
-    public, private = op(public, private, 'move:1:420:80')
-    assert resolve(private['nodes'])[d] != before
+    public, private = op(public, private, 'free:420:80')
+    free = private['nodes'][-1]['id']
+    public, private = op(public, private, f'mid:1:{free}')
+    dependent = private['nodes'][-1]['id']
+    old_dependent = resolve(private['nodes'])[dependent]
+    public, private = op(public, private, f'move:{free}:430:90')
+    assert resolve(private['nodes'])[dependent] != old_dependent
+    assert resolve(private['nodes'])[d] == before
+    restored = FAMILY.actions['undo']({}, public, private)
+    assert restored.accepted
+    assert resolve(restored.private_state['nodes'])[dependent] == old_dependent
     assert not FAMILY.actions['apply_op']({'op_id': 'line:999:1'}, public, private).accepted
     assert not FAMILY.actions['apply_op']({'op_id': 'free:nan:3'}, public, private).accepted
     b = private['nodes'][1]['xy']
     assert not FAMILY.actions['apply_op']({'op_id': f'move:1:{b[0]}:{b[1]}'}, public, private).accepted
     reset = FAMILY.actions['reset']({}, public, private)
     assert reset.accepted and len(reset.private_state['nodes']) == 7
+
+
+@pytest.mark.parametrize('level', range(1, 6))
+def test_given_figure_is_immutable(level):
+    public, private = FAMILY.generate(1, level, {})
+    initial = [n['xy'][:] for n in private['nodes'] if n['tool'] == 'given']
+    for node in private['nodes']:
+        if node['tool'] != 'given' and not node.get('given_shape'):
+            continue
+        x, y = node.get('xy', initial[0])
+        rejected = FAMILY.actions['apply_op'](
+            {'op_id': f'move:{node["id"]}:{x + 20}:{y + 20}'}, public, private
+        )
+        assert not rejected.accepted
+        assert 'закреплена' in rejected.message
+        assert rejected.private_state == private
+        assert [n['xy'] for n in private['nodes'] if n['tool'] == 'given'] == initial
 
 
 def test_sandbox_contract(tmp_path):
