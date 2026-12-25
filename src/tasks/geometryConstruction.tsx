@@ -90,16 +90,35 @@ function parse(
     actions: typeof state.actions === "number" ? state.actions : 0,
   };
 }
-const MAIN = [
-  ["move", "Выбор"],
-  ["free", "Точка"],
-  ["line", "Прямая"],
-  ["segment", "Отрезок"],
-  ["circle", "Окружность"],
-  ["compass", "Перенос радиуса"],
-  ["intersection", "Пересечение"],
-  ["polygon", "Многоугольник"],
-] as const;
+const MAIN_GROUPS: readonly {
+  title: string;
+  tools: readonly (readonly [string, string])[];
+}[] = [
+  {
+    title: "Точки",
+    tools: [
+      ["move", "Выбор"],
+      ["free", "Точка"],
+      ["intersection", "Пересечение"],
+    ],
+  },
+  {
+    title: "Прямые",
+    tools: [
+      ["line", "Прямая"],
+      ["segment", "Отрезок"],
+      ["polygon", "Многоугольник"],
+    ],
+  },
+  {
+    title: "Окружности",
+    tools: [
+      ["circle", "Окружность"],
+      ["compass", "Перенос радиуса"],
+    ],
+  },
+];
+const MAIN = MAIN_GROUPS.flatMap((group) => group.tools);
 const HYP = [
   ["mid", "Середина"],
   ["divide", "Деление"],
@@ -359,15 +378,29 @@ function ConstructionLab({
     [pick, setPick] = useState<number[]>([]),
     [hide, setHide] = useState(false),
     [grid, setGrid] = useState(true),
-    [view, setView] = useState(INITIAL),
+    [camera, setView] = useState(INITIAL),
     [parts, setParts] = useState(3),
     [cursor, setCursor] = useState<Point | null>(null),
     [preview, setPreview] = useState<{ id: number; xy: Point }>(),
-    [hypOpen, setHypOpen] = useState(true),
+    [hypOpen, setHypOpen] = useState(false),
+    [panel, setPanel] = useState<"objects" | "conditions" | null>(null),
     [hint, setHint] = useState(""),
     [hiddenIds, setHiddenIds] = useState<number[]>([]);
   const board = useRef<SVGSVGElement>(null);
   const [canvasSize, setCanvasSize] = useState({ w: 900, h: 530 });
+  // Expand the viewport to the available canvas aspect ratio without distorting
+  // the geometry or clipping the initial scene.
+  const view = useMemo(() => {
+    const aspect = canvasSize.w / canvasSize.h;
+    const w = Math.max(camera.w, camera.h * aspect);
+    const h = Math.max(camera.h, camera.w / aspect);
+    return {
+      x: camera.x + (camera.w - w) / 2,
+      y: camera.y + (camera.h - h) / 2,
+      w,
+      h,
+    };
+  }, [camera, canvasSize]);
   useEffect(() => {
     const el = board.current;
     if (!el) return;
@@ -624,8 +657,9 @@ function ConstructionLab({
       disabled={!canAct}
       aria-pressed={tool === id}
       className={[
+        "geometry-lab__tool",
         tool === id && "is-active",
-        id === "free" && "is-hypothetical",
+        (id === "free" || HYP.some(([key]) => key === id)) && "is-hypothetical",
       ].filter(Boolean).join(" ")}
       onClick={() => selectTool(id)}
     >
@@ -640,44 +674,14 @@ function ConstructionLab({
   const gridStep = 20 * 10 ** Math.floor(Math.log10(Math.max(1, view.w / 900)));
   const gridId = "geometry-construction-grid";
   const givenCount = state.nodes.filter(isGiven).length;
+  const hasHyp = state.nodes.some((node) => node.red);
+  const completed = state.checks.filter(Boolean).length;
+  const togglePanel = (next: "objects" | "conditions") =>
+    setPanel((current) => current === next ? null : next);
   return (
     <section className="geometry-lab" aria-label="Динамическая геометрия">
-      <div className="geometry-lab__toolbar">
-        <div className="geometry-lab__toolbarhead">
-          <h4>Инструменты построения</h4>
-          <div
-            className="geometry-lab__level"
-            aria-label={`Уровень ${state.difficulty} из 5`}
-          >
-            <span>Уровень {state.difficulty}/5</span>
-            <div aria-hidden="true">
-              {Array.from({ length: 5 }, (_, i) => (
-                <i key={i} className={i < state.difficulty ? "active" : ""} />
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="geometry-lab__tools">{MAIN.map(toolButton)}</div>
-      </div>
-      <div className="geometry-lab__toolbar geometry-lab__toolbar--hyp">
-        <button
-          className="geometry-lab__toggle"
-          type="button"
-          aria-expanded={hypOpen}
-          onClick={() => setHypOpen(!hypOpen)}
-        >
-          Гипотетические построения <span>{hypOpen ? "−" : "+"}</span>
-        </button>
-        {hypOpen && (
-          <div className="geometry-lab__tools">{HYP.map(toolButton)}</div>
-        )}
-      </div>
-      <div className="geometry-lab__boardhead">
-        <span>
-          {LABELS[tool]}
-          {pick.length > 0 && ` · выбрано ${pick.length}`}
-        </span>
-        <div className="geometry-lab__utilities">
+      <div className="geometry-lab__topbar">
+        <div className="geometry-lab__topgroup">
           <button
             type="button"
             title="Отменить действие"
@@ -687,7 +691,7 @@ function ConstructionLab({
               else onCommand("/undo");
             }}
           >
-            ↶
+            ↶ Отмена
           </button>
           <button
             type="button"
@@ -696,273 +700,304 @@ function ConstructionLab({
             onClick={() => {
               setPick([]);
               setHiddenIds([]);
+              setHide(false);
+              setHint("");
               setView(INITIAL);
               onCommand("/reset");
             }}
           >
-            ↻
-          </button>
-          <button
-            type="button"
-            title="Сетка"
-            aria-pressed={grid}
-            onClick={() => setGrid(!grid)}
-          >
-            ▦
-          </button>
-          <button type="button" title="Уменьшить" onClick={() => zoom(1.35)}>
-            −
-          </button>
-          <button
-            type="button"
-            title="Увеличить"
-            onClick={() => zoom(1 / 1.35)}
-          >
-            +
-          </button>
-          <button type="button" title="Показать все объекты" onClick={fit}>
-            ⌗
+            Сбросить
           </button>
         </div>
-      </div>
-      <div className="geometry-lab__instruction">
-        {hint || INSTRUCTIONS[tool]}
-        {tool === "divide" && (
-          <label>
-            {" "}
-            Частей{" "}
-            <input
-              type="number"
-              min="2"
-              max="12"
-              value={parts}
-              onChange={(e) =>
-                setParts(Math.max(2, Math.min(12, Number(e.target.value) || 2)))
-              }
-            />
-          </label>
-        )}
-      </div>
-      <svg
-        ref={board}
-        className="geometry-lab__canvas"
-        role="application"
-        aria-label="Геометрическое поле: выбор объектов и перемещение точек"
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={() => {
-          drag.current = null;
-          setPreview(undefined);
-        }}
-        onPointerLeave={() => setCursor(null)}
-        style={{ cursor: tool === "move" ? "grab" : "crosshair" }}
-      >
-        <defs>
-          <pattern
-            id={gridId}
-            width={gridStep}
-            height={gridStep}
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`}
-              fill="none"
-              stroke="#e7edf5"
-              strokeWidth={0.85 * scale}
-            />
-          </pattern>
-        </defs>
-        <rect
-          x={view.x}
-          y={view.y}
-          width={view.w}
-          height={view.h}
-          fill="#fff"
-        />
-        {grid && (
-          <rect
-            x={view.x}
-            y={view.y}
-            width={view.w}
-            height={view.h}
-            fill={`url(#${gridId})`}
-          />
-        )}
-        {[...visibleNodes]
-          .sort(
-            (a, b) =>
-              Number(values.get(a.id)?.kind === "point") -
-              Number(values.get(b.id)?.kind === "point"),
-          )
-          .map((n) => {
-            const geo = values.get(n.id);
-            return geo ? (
-              <Figure
-                key={n.id}
-                node={n}
-                geo={geo}
-                selected={pick.includes(n.id)}
-                scale={scale}
-                view={view}
-              />
-            ) : null;
-          })}
-        {tool === "polygon" && draft.length > 0 && (
-          <polyline
-            points={[...draft, ...(cursor ? [cursor] : [])]
-              .map((p) => p.join(","))
-              .join(" ")}
-            stroke={
-              pick.some((i) => state.nodes.find((n) => n.id === i)?.red)
-                ? "#c73e4e"
-                : "#435bce"
-            }
-            strokeWidth={2 * scale}
-            strokeDasharray={`${5 * scale} ${3 * scale}`}
-            fill="none"
-          />
-        )}
-      </svg>
-      <div className="geometry-lab__boardfoot">
-        <span>
-          {cursor
-            ? `X: ${cursor[0].toFixed(0)} · Y: ${cursor[1].toFixed(0)}`
-            : "Геометрическая плоскость"}
-        </span>
-        <span>{Math.round((100 * INITIAL.w) / view.w)}%</span>
-        {tool === "polygon" && (
+        <div className="geometry-lab__topgroup">
           <button
             type="button"
-            disabled={!canAct || pick.length < 3}
-            onClick={() => finish()}
+            className="geometry-lab__hyp-action"
+            disabled={!hasHyp && !hide}
+            onClick={() => {
+              setHide(!hide);
+              setPick([]);
+            }}
+            aria-pressed={hide}
           >
-            Замкнуть многоугольник
+            {hide ? "Показать красные" : "Скрыть красные"}
           </button>
-        )}
-      </div>
-      <div className="geometry-lab__panels">
-        <section>
-          <div className="geometry-lab__panelhead">
-            <h4>
-              Объекты <span>{state.nodes.length - givenCount}</span>
-            </h4>
-            <button
-              type="button"
-              onClick={() => {
-                setHide(!hide);
-                setPick([]);
-              }}
-              aria-pressed={hide}
-            >
-              {hide ? "Показать красные" : "Скрыть красные"}
-            </button>
-          </div>
-          <div className="geometry-lab__objects">
-            {nodes.map((n) => (
-              <div key={n.id} className="geometry-lab__objectrow">
-                <button
-                  type="button"
-                  className={`geometry-lab__object${pick.includes(n.id) ? " selected" : ""}`}
-                  disabled={
-                    !canAct ||
-                    !eligible(n) ||
-                    tool === "move" ||
-                    tool === "free"
-                  }
-                  onClick={() => choose(n)}
-                  title={`Зависимости: ${n.deps.join(", ") || "нет"}`}
-                >
-                  <i style={{ background: color(n) }} />
-                  <span>
-                    {n.name || LABELS[n.tool] || n.tool} <small>#{n.id}</small>
-                  </span>
-                  <em>
-                    {!values.get(n.id)
-                      ? "Недоступен"
-                      : n.red
-                        ? "Гипотеза"
-                        : isGiven(n)
-                          ? "Дано"
-                          : "Основное"}
-                  </em>
-                </button>
-                <button
-                  type="button"
-                  className="geometry-lab__eye"
-                  aria-label={`${hiddenIds.includes(n.id) ? "Показать" : "Скрыть"} объект ${n.id}`}
-                  aria-pressed={!hiddenIds.includes(n.id)}
-                  onClick={() =>
-                    setHiddenIds((old) =>
-                      old.includes(n.id)
-                        ? old.filter((i) => i !== n.id)
-                        : [...old, n.id],
-                    )
-                  }
-                >
-                  {hiddenIds.includes(n.id) ? "○" : "◉"}
-                </button>
-              </div>
-            ))}
-          </div>
-          {hiddenIds.length > 0 && (
-            <button
-              type="button"
-              className="geometry-lab__clear geometry-lab__show"
-              onClick={() => setHiddenIds([])}
-            >
-              Показать все объекты
-            </button>
-          )}
           <button
             type="button"
-            className="geometry-lab__clear"
-            disabled={!canAct || !state.nodes.some((n) => n.red)}
+            className="geometry-lab__hyp-action"
+            disabled={!canAct || !hasHyp}
+            title="Удалить все гипотетические объекты и их зависимые построения"
             onClick={() => {
               setPick([]);
               command("clearhyp");
             }}
           >
-            Удалить гипотетические
+            Удалить красные
           </button>
-        </section>
-        <section>
-          <div className="geometry-lab__panelhead">
-            <h4>
-              Условия{" "}
-              <span>
-                {state.checks.filter(Boolean).length}/
-                {state.requirements.length}
-              </span>
-            </h4>
-          </div>
-          <div className="geometry-lab__requirements">
-            {state.requirements.map((r, i) => (
-              <div key={i}>
-                <span className={state.checks[i] ? "passed" : ""}>
-                  {state.checks[i] ? "✓" : "○"}
-                </span>
-                {r}
-              </div>
-            ))}
-          </div>
-          <p>
-            Проверка чертежа предварительная. Итог проверяется на скрытых
-            конфигурациях; красные объекты не учитываются.
-          </p>
+        </div>
+        <div className="geometry-lab__topgroup geometry-lab__view-controls">
           <button
-            className="geometry-lab__check"
             type="button"
-            disabled={!canAct}
-            onClick={() => onCommand("/answer done")}
+            title="Показать или скрыть сетку"
+            aria-pressed={grid}
+            onClick={() => setGrid(!grid)}
           >
-            Проверить итоговое решение
+            Сетка
           </button>
-        </section>
+          <button type="button" aria-label="Уменьшить" title="Уменьшить" onClick={() => zoom(1.35)}>−</button>
+          <button type="button" aria-label="Увеличить" title="Увеличить" onClick={() => zoom(1 / 1.35)}>+</button>
+          <button type="button" title="Вместить все видимые объекты" onClick={fit}>Вместить</button>
+        </div>
+        <div className="geometry-lab__topgroup geometry-lab__progress-controls">
+          <button
+            type="button"
+            aria-expanded={panel === "objects"}
+            aria-controls="geometry-lab-objects"
+            onClick={() => togglePanel("objects")}
+          >
+            Объекты <span className="geometry-lab__count">{state.nodes.length}</span>
+          </button>
+          <button
+            type="button"
+            aria-expanded={panel === "conditions"}
+            aria-controls="geometry-lab-conditions"
+            title="Предварительная проверка условий"
+            onClick={() => togglePanel("conditions")}
+          >
+            Условия <span className="geometry-lab__count">{completed}/{state.requirements.length}</span>
+          </button>
+        </div>
+        <span className="geometry-lab__topspacer" />
+        <button
+          className="geometry-lab__check"
+          type="button"
+          disabled={!canAct}
+          onClick={() => onCommand("/answer done")}
+        >
+          Проверить построение
+        </button>
       </div>
-      <div className="geometry-lab__status" aria-live="polite">
-        {state.message}
+      <div className="geometry-lab__workspace">
+        <aside className="geometry-lab__sidebar" aria-label="Инструменты построения">
+          {MAIN_GROUPS.map((group) => (
+            <section className="geometry-lab__group" key={group.title}>
+              <h4>{group.title}</h4>
+              <div className="geometry-lab__tools">{group.tools.map(toolButton)}</div>
+            </section>
+          ))}
+          <section className="geometry-lab__group geometry-lab__hyp">
+            <button
+              className="geometry-lab__toggle"
+              type="button"
+              aria-expanded={hypOpen}
+              aria-controls="geometry-lab-hyp-tools"
+              onClick={() => setHypOpen(!hypOpen)}
+            >
+              Гипотетические построения <span aria-hidden="true">{hypOpen ? "−" : "+"}</span>
+            </button>
+            {hypOpen && (
+              <div id="geometry-lab-hyp-tools" className="geometry-lab__tools">
+                {HYP.map(toolButton)}
+              </div>
+            )}
+          </section>
+          <div className="geometry-lab__legend" aria-label="Цвета построений">
+            <div><i className="is-given" />Дано</div>
+            <div><i className="is-main" />Основные</div>
+            <div><i className="is-red" />Гипотезы</div>
+          </div>
+        </aside>
+        <div className="geometry-lab__canvas-wrap">
+          <div className="geometry-lab__canvashead">
+            <span className="geometry-lab__current-tool">
+              {LABELS[tool]}{pick.length > 0 && ` · выбрано ${pick.length}`}
+            </span>
+            <span className="geometry-lab__level">Уровень {state.difficulty}/5</span>
+            {tool === "divide" && (
+              <label className="geometry-lab__parts">
+                Частей
+                <input
+                  type="number"
+                  min="2"
+                  max="12"
+                  value={parts}
+                  onChange={(e) => setParts(Math.max(2, Math.min(12, Math.trunc(Number(e.target.value)) || 2)))}
+                />
+              </label>
+            )}
+            {tool === "polygon" && (
+              <button
+                type="button"
+                disabled={!canAct || pick.length < 3}
+                onClick={() => finish()}
+              >
+                Замкнуть многоугольник
+              </button>
+            )}
+          </div>
+          <div className="geometry-lab__canvasarea">
+          <svg
+            ref={board}
+            className="geometry-lab__canvas"
+            role="application"
+            aria-label="Геометрическое поле: выбор объектов и перемещение точек"
+            viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={() => {
+              drag.current = null;
+              setPreview(undefined);
+            }}
+            onPointerLeave={() => setCursor(null)}
+            style={{ cursor: tool === "move" ? "grab" : "crosshair" }}
+          >
+            <defs>
+              <pattern
+                id={gridId}
+                width={gridStep}
+                height={gridStep}
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`}
+                  fill="none"
+                  stroke="#e9e9e9"
+                  strokeWidth={0.85 * scale}
+                />
+              </pattern>
+            </defs>
+            <rect
+              x={view.x}
+              y={view.y}
+              width={view.w}
+              height={view.h}
+              fill="#fff"
+            />
+            {grid && (
+              <rect
+                x={view.x}
+                y={view.y}
+                width={view.w}
+                height={view.h}
+                fill={`url(#${gridId})`}
+              />
+            )}
+            {[...visibleNodes]
+              .sort(
+                (a, b) =>
+                  Number(values.get(a.id)?.kind === "point") -
+                  Number(values.get(b.id)?.kind === "point"),
+              )
+              .map((n) => {
+                const geo = values.get(n.id);
+                return geo ? (
+                  <Figure
+                    key={n.id}
+                    node={n}
+                    geo={geo}
+                    selected={pick.includes(n.id)}
+                    scale={scale}
+                    view={view}
+                  />
+                ) : null;
+              })}
+            {tool === "polygon" && draft.length > 0 && (
+              <polyline
+                points={[...draft, ...(cursor ? [cursor] : [])]
+                  .map((p) => p.join(","))
+                  .join(" ")}
+                stroke={
+                  pick.some((i) => state.nodes.find((n) => n.id === i)?.red)
+                    ? "#c73e4e"
+                    : "#435bce"
+                }
+                strokeWidth={2 * scale}
+                strokeDasharray={`${5 * scale} ${3 * scale}`}
+                fill="none"
+              />
+            )}
+          </svg>
+            {panel === "objects" && (
+              <section id="geometry-lab-objects" className="geometry-lab__popover" aria-label="Объекты чертежа">
+                <div className="geometry-lab__panelhead">
+                  <h4>Объекты <span title="Количество созданных объектов">+{state.nodes.length - givenCount}</span></h4>
+                  <button type="button" aria-label="Закрыть список объектов" onClick={() => setPanel(null)}>×</button>
+                </div>
+                <div className="geometry-lab__objects">
+                  {nodes.map((n) => (
+                    <div key={n.id} className="geometry-lab__objectrow">
+                      <button
+                        type="button"
+                        className={`geometry-lab__object${pick.includes(n.id) ? " selected" : ""}`}
+                        disabled={!canAct || !eligible(n) || tool === "move" || tool === "free"}
+                        onClick={() => choose(n)}
+                        title={`Зависимости: ${n.deps.join(", ") || "нет"}`}
+                      >
+                        <i style={{ background: color(n) }} />
+                        <span>{n.name || LABELS[n.tool] || n.tool} <small>#{n.id}</small></span>
+                        <em>
+                          {!values.get(n.id)
+                            ? "Недоступен"
+                            : n.red
+                              ? "Гипотеза"
+                              : isGiven(n)
+                                ? "Дано"
+                                : "Основное"}
+                        </em>
+                      </button>
+                      <button
+                        type="button"
+                        className="geometry-lab__eye"
+                        aria-label={`${hiddenIds.includes(n.id) ? "Показать" : "Скрыть"} объект ${n.id}`}
+                        aria-pressed={!hiddenIds.includes(n.id)}
+                        onClick={() => {
+                          setHiddenIds((old) =>
+                            old.includes(n.id) ? old.filter((i) => i !== n.id) : [...old, n.id],
+                          );
+                          setPick((old) => old.filter((id) => id !== n.id));
+                        }}
+                      >
+                        {hiddenIds.includes(n.id) ? "○" : "◉"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {hiddenIds.length > 0 && (
+                  <button type="button" className="geometry-lab__clear" onClick={() => setHiddenIds([])}>
+                    Показать все объекты
+                  </button>
+                )}
+              </section>
+            )}
+            {panel === "conditions" && (
+              <section id="geometry-lab-conditions" className="geometry-lab__popover" aria-label="Выполнение условий">
+                <div className="geometry-lab__panelhead">
+                  <h4>Условия <span>{completed}/{state.requirements.length}</span></h4>
+                  <button type="button" aria-label="Закрыть условия" onClick={() => setPanel(null)}>×</button>
+                </div>
+                <div className="geometry-lab__requirements">
+                  {state.requirements.map((requirement, i) => (
+                    <div key={i}>
+                      <span className={state.checks[i] ? "passed" : ""}>
+                        {state.checks[i] ? "✓" : "○"}
+                      </span>
+                      {requirement}
+                    </div>
+                  ))}
+                </div>
+                <p>Проверка чертежа предварительная. Итог проверяется на скрытых конфигурациях; красные объекты не учитываются.</p>
+              </section>
+            )}
+          </div>
+          <div className="geometry-lab__statusbar">
+            <span className="geometry-lab__instruction" aria-live="polite">{hint || INSTRUCTIONS[tool]}</span>
+            <span className="geometry-lab__zoom">{Math.round((100 * INITIAL.w) / camera.w)}%</span>
+          </div>
+          {state.message && state.message !== "Выберите инструмент и начните построение." && (
+            <div className="geometry-lab__status" aria-live="polite">{state.message}</div>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -972,10 +1007,10 @@ export const geometryConstruction: TaskKind<GeometryConstructionState> = {
   renderScene: (props) => <ConstructionLab {...props} />,
   commands: () => ["op", "undo", "reset", "done"],
   help: () =>
-    "Стройте фигуры на поле. Красные гипотетические объекты и их потомки нельзя использовать в ответе. /undo — отмена; /reset — сброс; done — окончательная проверка.",
+    "Выбирайте инструменты слева и стройте фигуры на поле. Красные гипотетические объекты и их потомки нельзя использовать в ответе. /undo — отмена; /reset — сброс; done — окончательная проверка.",
   statement: () => ({}),
   answerGuide: () =>
-    "Выполните построение основными инструментами. Нажмите «Проверить итоговое решение».",
+    "Выполните построение основными инструментами. Нажмите «Проверить построение».",
   commandGuide: () => null,
   answerExample: () => "/answer done",
 };
