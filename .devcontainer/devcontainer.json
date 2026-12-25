@@ -1,0 +1,14 @@
+{
+  "name": "Sirius Gate — Geometry",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  },
+  "forwardPorts": [4173],
+  "portsAttributes": {
+    "4173": { "label": "Sirius Gate — Геометрия", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "bash scripts/setup-codespace.sh",
+  "postStartCommand": "bash scripts/start-codespace.sh",
+  "postAttachCommand": "bash scripts/codespace-info.sh"
+}
